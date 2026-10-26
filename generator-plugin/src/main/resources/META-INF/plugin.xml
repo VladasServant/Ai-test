@@ -1,0 +1,19 @@
+<idea-plugin>
+    <id>com.example.mastersfinalwork.generator</id>
+    <name>Masters Final Work Architecture Generator</name>
+    <vendor email="support@example.com" url="http://www.example.com">Masters Final Work</vendor>
+
+    <description><![CDATA[
+    A custom Android Studio template generator for building Clean Architecture, multi-module Android applications.
+    Part of a Master's Thesis.
+    ]]></description>
+
+    <!-- Please ensure this is compatible with your target Android Studio -->
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.android</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <extensions defaultExtensionNs="com.android.tools.idea.wizard.template">
+        <wizardTemplateProvider implementation="com.example.generator.CleanArchitectureTemplateProvider" />
+    </extensions>
+</idea-plugin>

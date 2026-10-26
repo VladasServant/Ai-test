@@ -1,0 +1,33 @@
+# Build directories
+build/
+**/build/
+
+# Gradle cache and local config
+.gradle/
+local.properties
+/local.properties
+
+# Kotlin compiler cache
+.kotlin/
+
+# IntelliJ Platform Plugin build cache & sandbox
+.intellijPlatform/
+**/.intellijPlatform/
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Android generated files
+/captures
+.externalNativeBuild
+.cxx
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Generated text file
+project_code.txt
