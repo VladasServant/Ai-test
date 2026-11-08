@@ -1,13 +1,20 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    id("mastersfinalwork.android.library")
-    id("mastersfinalwork.android.hilt")
+    alias(libs.plugins.kotlin.jvm)
 }
 
-android {
-    namespace = "com.example.mastersfinalwork.core.common"
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
 }
 
 dependencies {
-    implementation(project(":core:domain"))
-    implementation(libs.coroutines.android)
+    implementation(libs.coroutines.core)
 }

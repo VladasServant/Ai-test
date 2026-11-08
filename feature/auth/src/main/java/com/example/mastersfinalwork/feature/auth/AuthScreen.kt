@@ -1,5 +1,6 @@
 package com.example.mastersfinalwork.feature.auth
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,15 +15,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun AuthRoute(
@@ -31,6 +35,17 @@ fun AuthRoute(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(viewModel.effect) {
+        viewModel.effect.collectLatest { effect ->
+            when (effect) {
+                is AuthEffect.ShowToast -> {
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     AuthScreen(
         uiState = uiState,
@@ -47,7 +62,7 @@ internal fun AuthScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var emailInput by remember { mutableStateOf("") }
+    var emailInput by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -110,7 +125,7 @@ internal fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Button(onClick = { onEvent(AuthEvent.LogoutClicked) }) {
+                Button(onClick = { onEvent(AuthEvent.RetryClicked) }) {
                     Text("Try Again")
                 }
             }

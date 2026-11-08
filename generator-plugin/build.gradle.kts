@@ -1,5 +1,6 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+import java.io.File
 
 plugins {
     id("java")
@@ -20,7 +21,7 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        androidStudio("2024.1.1.11") // Targeting Android Studio Koala Feature Drop as a stable base. This will work in newer versions too.
+        androidStudio("2024.2.2.13") // Android Studio Ladybug Feature Drop (JBR 21 base)
         
         // We need these plugins to access Android Studio specific APIs like WizardTemplateProvider
         bundledPlugin("org.jetbrains.android")
@@ -40,23 +41,25 @@ kotlin {
 
 tasks {
     withType<JavaCompile> {
-        sourceCompatibility = "17"
-        targetCompatibility = "17"
+        sourceCompatibility = "21"
+        targetCompatibility = "21"
     }
     withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
         }
     }
     runIde {
-        val sdkPath = System.getenv("ANDROID_HOME")
+        val rawSdkPath = System.getenv("ANDROID_HOME")
             ?: System.getenv("ANDROID_SDK_ROOT")
             ?: "C:/Users/${System.getProperty("user.name")}/AppData/Local/Android/Sdk"
+        val normalizedSdkPath = File(rawSdkPath).absolutePath
 
         systemProperty("disable.android.first.run", "true")
-        systemProperty("android.sdk.path", sdkPath)
-        environment("ANDROID_HOME", sdkPath)
-        environment("ANDROID_SDK_ROOT", sdkPath)
-        environment.remove("ANDROID_PREFS_ROOT")
+        systemProperty("android.sdk.path", normalizedSdkPath)
+        systemProperty("android.home", normalizedSdkPath)
+        
+        environment("ANDROID_HOME", normalizedSdkPath)
+        environment("ANDROID_SDK_ROOT", normalizedSdkPath)
     }
 }

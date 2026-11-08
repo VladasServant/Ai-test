@@ -1,6 +1,12 @@
 package com.example.generator.templates
 
-fun generateAppBuildGradle(packageName: String, includeAuthFeature: Boolean) = """
+import com.example.generator.ArchitecturePreset
+
+fun generateAppBuildGradle(
+    packageName: String, 
+    includeAuthFeature: Boolean, 
+    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture
+) = """
 plugins {
     id("mastersfinalwork.android.application")
     id("mastersfinalwork.android.compose")
@@ -29,8 +35,15 @@ android {
 }
 
 dependencies {
+${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) """
+    ${if (includeAuthFeature) """implementation(project(":feature:auth:impl"))
+    implementation(project(":feature:auth:api"))""" else ""}
+    implementation(project(":feature:home:impl"))
+    implementation(project(":feature:home:api"))
+""" else """
     ${if (includeAuthFeature) "implementation(project(\":feature:auth\"))" else ""}
     implementation(project(":feature:home"))
+"""}
     
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
@@ -64,6 +77,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
+import $packageName.core.designsystem.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -71,7 +85,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            AppTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -85,17 +99,21 @@ class MainActivity : ComponentActivity() {
 }
 """
 
-fun generateAppNavigation(packageName: String, includeAuthFeature: Boolean) = """
+fun generateAppNavigation(
+    packageName: String, 
+    includeAuthFeature: Boolean, 
+    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture
+) = """
 package $packageName
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import $packageName.feature.home.HomeRoute
-import $packageName.feature.home.homeScreen
-${if (includeAuthFeature) """import $packageName.feature.auth.authScreen
-import $packageName.feature.auth.navigateToAuth""" else ""}
+import $packageName.feature.home.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "api." else ""}HomeRoute
+import $packageName.feature.home.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}homeScreen
+${if (includeAuthFeature) """import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}authScreen
+import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}navigateToAuth""" else ""}
 
 @Composable
 fun AppNavigation(
@@ -115,4 +133,41 @@ fun AppNavigation(
         )""" else ""}
     }
 }
+"""
+
+fun generateAppManifest(appName: String, packageName: String) = """<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:name=".BaseApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="$appName"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.App">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+"""
+
+fun generateThemesXml() = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
+"""
+
+fun generateStringsXml(appName: String) = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">$appName</string>
+</resources>
 """

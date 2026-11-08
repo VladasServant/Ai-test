@@ -1,28 +1,45 @@
 package com.example.generator.templates
 
+import com.example.generator.ArchitecturePreset
 import com.example.generator.NetworkLibrary
+
+fun generateGradleWrapperProperties() = """#Sun Oct 20 00:00:00 EEST 2026
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+"""
+
+fun generateGradleProperties() = """org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+"""
 
 fun generateLibsVersionsToml(networkLibrary: NetworkLibrary) = """
 [versions]
-agp = "8.8.0"
+agp = "8.7.3"
 kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
-coreKtx = "1.12.0"
+coreKtx = "1.13.1"
 junit = "4.13.2"
-junitVersion = "1.1.5"
-espressoCore = "3.5.1"
-lifecycleRuntimeKtx = "2.7.0"
-activityCompose = "1.8.2"
-composeBom = "2024.02.00"
-hiltVersion = "2.51.1"
-hiltNavigationCompose = "1.1.0"
-roomVersion = "2.6.1"
-${if (networkLibrary == NetworkLibrary.Retrofit) "retrofitVersion = \"2.9.0\"\nokhttpVersion = \"4.12.0\"" else "ktorVersion = \"2.3.8\""}
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+lifecycleRuntimeKtx = "2.8.7"
+activityCompose = "1.9.3"
+composeBom = "2024.12.01"
+hiltVersion = "2.52"
+hiltNavigationCompose = "1.2.0"
+${if (networkLibrary == NetworkLibrary.Retrofit) "retrofitVersion = \"2.11.0\"\nokhttpVersion = \"4.12.0\"" else "ktorVersion = \"2.3.12\""}
 navigationCompose = "2.8.5"
-coroutinesVersion = "1.7.3"
-kotlinxSerialization = "1.6.3"
+coroutinesVersion = "1.9.0"
+kotlinxSerialization = "1.7.3"
 
 [libraries]
+androidx-core = { group = "androidx.core", name = "core", version.ref = "coreKtx" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
@@ -38,18 +55,16 @@ androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-man
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata" }
+androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycleRuntimeKtx" }
 
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hiltVersion" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hiltVersion" }
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 
-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "roomVersion" }
-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "roomVersion" }
-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomVersion" }
-
 ${if (networkLibrary == NetworkLibrary.Retrofit) """
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofitVersion" }
-retrofit-kotlin-serialization = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofitVersion" }
+retrofit-kotlin-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofitVersion" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttpVersion" }
 """ else """
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktorVersion" }
@@ -66,6 +81,7 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 # Dependencies of the included build-logic
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-compiler-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -73,7 +89,6 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hiltVersion" }
-room = { id = "androidx.room", version.ref = "roomVersion" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
@@ -86,14 +101,26 @@ plugins {
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.hilt) apply false
-    alias(libs.plugins.room) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.kotlin.serialization) apply false
 }
+
+subprojects {
+    configurations.all {
+        resolutionStrategy {
+            force("androidx.core:core:1.13.1")
+            force("androidx.core:core-ktx:1.13.1")
+        }
+    }
+}
 """
 
-fun generateRootSettings(appName: String, includeAuthFeature: Boolean) = """
+fun generateRootSettings(
+    appName: String, 
+    includeAuthFeature: Boolean, 
+    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture
+) = """
 pluginManagement {
     includeBuild("build-logic")
     repositories {
@@ -108,6 +135,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -118,14 +148,20 @@ dependencyResolutionManagement {
 
 rootProject.name = "$appName"
 include(":app")
-include(":core:domain")
+${if (architecturePreset != ArchitecturePreset.GoogleModernArchitecture) "include(\":core:domain\")" else ""}
 include(":core:common")
 include(":core:designsystem")
 include(":core:network")
-include(":core:database")
 include(":core:data")
+${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) """
+include(":feature:home:api")
+include(":feature:home:impl")
+${if (includeAuthFeature) """include(":feature:auth:api")
+include(":feature:auth:impl")""" else ""}
+""" else """
 include(":feature:home")
 ${if (includeAuthFeature) "include(\":feature:auth\")" else ""}
+"""}
 """
 
 fun generateBuildLogicSettings() = """
@@ -162,6 +198,7 @@ java {
 dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.compose.compiler.gradlePlugin)
 }
 
 gradlePlugin {
@@ -196,7 +233,7 @@ import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.getByType
 
-val Project.libs
+val Project.libsCatalog
     get(): VersionCatalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 """
 
@@ -205,7 +242,8 @@ import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.dependencies
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -216,9 +254,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<ApplicationExtension> {
-                compileSdk = 34
+                compileSdk = 35
                 defaultConfig {
-                    targetSdk = 34
+                    targetSdk = 35
                     minSdk = 24
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
@@ -226,6 +264,12 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 compileOptions {
                     sourceCompatibility = org.gradle.api.JavaVersion.VERSION_17
                     targetCompatibility = org.gradle.api.JavaVersion.VERSION_17
+                }
+            }
+
+            extensions.configure<KotlinAndroidProjectExtension> {
+                compilerOptions {
+                    jvmTarget.set(JvmTarget.JVM_17)
                 }
             }
         }
@@ -238,7 +282,8 @@ import com.android.build.gradle.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.dependencies
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -249,7 +294,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<LibraryExtension> {
-                compileSdk = 34
+                compileSdk = 35
                 defaultConfig {
                     minSdk = 24
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -259,6 +304,12 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 compileOptions {
                     sourceCompatibility = org.gradle.api.JavaVersion.VERSION_17
                     targetCompatibility = org.gradle.api.JavaVersion.VERSION_17
+                }
+            }
+
+            extensions.configure<KotlinAndroidProjectExtension> {
+                compilerOptions {
+                    jvmTarget.set(JvmTarget.JVM_17)
                 }
             }
         }
@@ -294,24 +345,26 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
             }
 
             dependencies {
-                val bom = libs.findLibrary("androidx.compose.bom").get()
+                val bom = libsCatalog.findLibrary("androidx-compose-bom").get()
                 add("implementation", platform(bom))
                 add("androidTestImplementation", platform(bom))
                 
-                add("implementation", libs.findLibrary("androidx.ui").get())
-                add("implementation", libs.findLibrary("androidx.ui.graphics").get())
-                add("implementation", libs.findLibrary("androidx.ui.tooling.preview").get())
-                add("implementation", libs.findLibrary("androidx.material3").get())
+                add("implementation", libsCatalog.findLibrary("androidx-ui").get())
+                add("implementation", libsCatalog.findLibrary("androidx-ui-graphics").get())
+                add("implementation", libsCatalog.findLibrary("androidx-ui-tooling-preview").get())
+                add("implementation", libsCatalog.findLibrary("androidx-material3").get())
                 
-                add("debugImplementation", libs.findLibrary("androidx.ui.tooling").get())
-                add("debugImplementation", libs.findLibrary("androidx.ui.test.manifest").get())
+                add("debugImplementation", libsCatalog.findLibrary("androidx-ui-tooling").get())
+                add("debugImplementation", libsCatalog.findLibrary("androidx-ui-test-manifest").get())
             }
         }
     }
 }
 """
 
-fun generateAndroidFeatureConventionPlugin() = """
+fun generateAndroidFeatureConventionPlugin(
+    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture
+) = """
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
@@ -328,13 +381,16 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
 
             dependencies {
                 add("implementation", project(":core:designsystem"))
-                add("implementation", project(":core:domain"))
+                ${if (architecturePreset != ArchitecturePreset.GoogleModernArchitecture) "add(\"implementation\", project(\":core:domain\"))" else ""}
+                add("implementation", project(":core:data"))
                 add("implementation", project(":core:common"))
                 
-                add("implementation", libs.findLibrary("androidx.navigation.compose").get())
-                add("implementation", libs.findLibrary("hilt.navigation.compose").get())
-                add("implementation", libs.findLibrary("androidx.lifecycle.runtime.ktx").get())
-                add("implementation", libs.findLibrary("kotlinx-serialization-json").get())
+                add("implementation", libsCatalog.findLibrary("androidx-navigation-compose").get())
+                add("implementation", libsCatalog.findLibrary("hilt-navigation-compose").get())
+                add("implementation", libsCatalog.findLibrary("androidx-lifecycle-runtime-ktx").get())
+                add("implementation", libsCatalog.findLibrary("androidx-compose-runtime-livedata").get())
+                add("implementation", libsCatalog.findLibrary("androidx-lifecycle-livedata-ktx").get())
+                add("implementation", libsCatalog.findLibrary("kotlinx-serialization-json").get())
             }
         }
     }
@@ -355,8 +411,8 @@ class AndroidHiltConventionPlugin : Plugin<Project> {
             }
 
             dependencies {
-                add("implementation", libs.findLibrary("hilt.android").get())
-                add("ksp", libs.findLibrary("hilt.compiler").get())
+                add("implementation", libsCatalog.findLibrary("hilt-android").get())
+                add("ksp", libsCatalog.findLibrary("hilt-compiler").get())
             }
         }
     }

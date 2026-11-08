@@ -2,10 +2,15 @@ package com.example.mastersfinalwork.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mastersfinalwork.core.domain.GetCounterUseCase
+import com.example.mastersfinalwork.core.domain.IncrementCounterUseCase
+import com.example.mastersfinalwork.core.domain.ResetCounterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,14 +29,25 @@ sealed interface HomeEvent {
     data object ResetCounter : HomeEvent
 }
 
+sealed interface HomeEffect {
+    data class ShowToast(val message: String) : HomeEffect
+}
+
 @HiltViewModel
-class HomeViewModel @Inject constructor() : ViewModel() {
+class HomeViewModel @Inject constructor(
+    private val getCounterUseCase: GetCounterUseCase,
+    private val incrementCounterUseCase: IncrementCounterUseCase,
+    private val resetCounterUseCase: ResetCounterUseCase
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    private val _effect = Channel<HomeEffect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
+
     init {
-        loadHomeData()
+        observeCounter()
     }
 
     fun onEvent(event: HomeEvent) {
@@ -41,25 +57,27 @@ class HomeViewModel @Inject constructor() : ViewModel() {
         }
     }
 
-    private fun loadHomeData() {
+    private fun observeCounter() {
         viewModelScope.launch {
-            _uiState.value = HomeUiState.Success(count = 0)
+            getCounterUseCase().collect { count ->
+                _uiState.update {
+                    HomeUiState.Success(count = count)
+                }
+            }
         }
     }
 
     private fun incrementCounter() {
-        _uiState.update { currentState ->
-            if (currentState is HomeUiState.Success) {
-                currentState.copy(count = currentState.count + 1)
-            } else currentState
+        viewModelScope.launch {
+            incrementCounterUseCase()
+            _effect.send(HomeEffect.ShowToast("Counter incremented!"))
         }
     }
 
     private fun resetCounter() {
-        _uiState.update { currentState ->
-            if (currentState is HomeUiState.Success) {
-                currentState.copy(count = 0)
-            } else currentState
+        viewModelScope.launch {
+            resetCounterUseCase()
+            _effect.send(HomeEffect.ShowToast("Counter reset!"))
         }
     }
 }

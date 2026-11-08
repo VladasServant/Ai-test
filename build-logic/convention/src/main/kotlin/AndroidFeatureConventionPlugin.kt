@@ -20,6 +20,8 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", libsCatalog.findLibrary("androidx-navigation-compose").get())
                 add("implementation", libsCatalog.findLibrary("hilt-navigation-compose").get())
                 add("implementation", libsCatalog.findLibrary("androidx-lifecycle-runtime-ktx").get())
+                add("implementation", libsCatalog.findLibrary("androidx-compose-runtime-livedata").get())
+                add("implementation", libsCatalog.findLibrary("androidx-lifecycle-livedata-ktx").get())
                 add("implementation", libsCatalog.findLibrary("kotlinx-serialization-json").get())
             }
         }

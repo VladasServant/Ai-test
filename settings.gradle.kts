@@ -29,8 +29,6 @@ include(":core:domain")
 include(":core:common")
 include(":core:designsystem")
 include(":core:network")
-include(":core:database")
 include(":core:data")
 include(":feature:auth")
 include(":feature:home")
- 
