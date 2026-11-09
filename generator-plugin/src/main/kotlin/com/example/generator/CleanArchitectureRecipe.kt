@@ -41,6 +41,10 @@ fun RecipeExecutor.cleanArchitectureRecipe(
     architecturePreset: ArchitecturePreset,
     presentationPattern: PresentationPattern,
     stateHolderType: StateHolderType,
+    uiStateStyle: UiStateStyle,
+    mviStyle: MviStyle,
+    sideEffectStrategy: SideEffectStrategy,
+    storageType: StorageType,
     includeAuthFeature: Boolean,
     networkLibrary: NetworkLibrary
 ) {
@@ -67,10 +71,10 @@ fun RecipeExecutor.cleanArchitectureRecipe(
     createBuildLogic(projectRoot, architecturePreset)
 
     // 4. Generate Core Modules
-    createCoreModules(projectRoot, packageName, networkLibrary, architecturePreset, includeAuthFeature)
+    createCoreModules(projectRoot, packageName, networkLibrary, architecturePreset, storageType, includeAuthFeature)
 
     // 5. Generate Feature Modules
-    createFeatureModules(projectRoot, packageName, includeAuthFeature, architecturePreset, presentationPattern, stateHolderType)
+    createFeatureModules(projectRoot, packageName, includeAuthFeature, architecturePreset, presentationPattern, stateHolderType, uiStateStyle, mviStyle, sideEffectStrategy)
 
     // 6. Setup the Main App module
     setupAppModule(moduleData, projectRoot, packageName, appName, srcOut, resOut, manifestOut, includeAuthFeature, architecturePreset)
@@ -82,6 +86,9 @@ fun RecipeExecutor.featureModuleRecipe(
     packageName: String,
     presentationPattern: PresentationPattern,
     stateHolderType: StateHolderType,
+    uiStateStyle: UiStateStyle,
+    mviStyle: MviStyle,
+    sideEffectStrategy: SideEffectStrategy,
     architecturePreset: ArchitecturePreset
 ) {
     val (projectData, srcOut, resOut, manifestOut) = moduleData
@@ -101,16 +108,16 @@ fun RecipeExecutor.featureModuleRecipe(
         createDirectory(implDir)
         forceSave(generateFeatureBuildGradle("$cleanFeatureName.impl", packageName), File(implDir, "build.gradle.kts"))
         forceSave(generateHomeNav(packageName, isApiImplSplit = true), File(implDir, "src/main/java/$packagePath/feature/$cleanFeatureName/impl/${featureName.capitalize()}Nav.kt"))
-        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, isApiImplSplit = true), File(implDir, "src/main/java/$packagePath/feature/$cleanFeatureName/impl/${featureName.capitalize()}Screen.kt"))
-        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, isApiImplSplit = true), File(implDir, "src/main/java/$packagePath/feature/$cleanFeatureName/impl/${featureName.capitalize()}ViewModel.kt"))
+        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(implDir, "src/main/java/$packagePath/feature/$cleanFeatureName/impl/${featureName.capitalize()}Screen.kt"))
+        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(implDir, "src/main/java/$packagePath/feature/$cleanFeatureName/impl/${featureName.capitalize()}ViewModel.kt"))
     } else {
         // Create :feature:$cleanFeatureName
         val featureDir = File(projectRoot, "feature/$cleanFeatureName")
         createDirectory(featureDir)
         forceSave(generateFeatureBuildGradle(cleanFeatureName, packageName), File(featureDir, "build.gradle.kts"))
         forceSave(generateHomeNav(packageName), File(featureDir, "src/main/java/$packagePath/feature/$cleanFeatureName/${featureName.capitalize()}Nav.kt"))
-        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType), File(featureDir, "src/main/java/$packagePath/feature/$cleanFeatureName/${featureName.capitalize()}Screen.kt"))
-        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType), File(featureDir, "src/main/java/$packagePath/feature/$cleanFeatureName/${featureName.capitalize()}ViewModel.kt"))
+        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy), File(featureDir, "src/main/java/$packagePath/feature/$cleanFeatureName/${featureName.capitalize()}Screen.kt"))
+        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy), File(featureDir, "src/main/java/$packagePath/feature/$cleanFeatureName/${featureName.capitalize()}ViewModel.kt"))
     }
 }
 
@@ -133,6 +140,7 @@ private fun RecipeExecutor.createCoreModules(
     packageName: String, 
     networkLibrary: NetworkLibrary,
     architecturePreset: ArchitecturePreset,
+    storageType: StorageType,
     includeAuthFeature: Boolean
 ) {
     val packagePath = packageName.replace('.', '/')
@@ -145,7 +153,7 @@ private fun RecipeExecutor.createCoreModules(
     coreModules.forEach { module ->
         val dir = File(projectRoot, "core/$module")
         createDirectory(dir)
-        forceSave(generateCoreBuildGradle(module, packageName, networkLibrary, architecturePreset), File(dir, "build.gradle.kts"))
+        forceSave(generateCoreBuildGradle(module, packageName, networkLibrary, architecturePreset, storageType), File(dir, "build.gradle.kts"))
     }
 
     // :core:common
@@ -181,9 +189,12 @@ private fun RecipeExecutor.createCoreModules(
     forceSave(generateNetworkModule(packageName, networkLibrary), File(projectRoot, "core/network/src/main/java/$packagePath/core/network/NetworkModule.kt"))
 
     // :core:data
-    forceSave(generateCounterRepositoryImpl(packageName, domainPackage), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/CounterRepositoryImpl.kt"))
+    if (storageType == StorageType.PreferencesDataStore) {
+        forceSave(generateDataStoreModule(packageName), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/DataStoreModule.kt"))
+    }
+    forceSave(generateCounterRepositoryImpl(packageName, domainPackage, storageType), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/CounterRepositoryImpl.kt"))
     if (includeAuthFeature) {
-        forceSave(generateAuthRepositoryImpl(packageName, networkLibrary, domainPackage), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/AuthRepositoryImpl.kt"))
+        forceSave(generateAuthRepositoryImpl(packageName, networkLibrary, domainPackage, storageType), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/AuthRepositoryImpl.kt"))
     }
     forceSave(generateDataModule(packageName, domainPackage, includeAuthFeature), File(projectRoot, "core/data/src/main/java/$packagePath/core/data/DataModule.kt"))
 }
@@ -194,7 +205,10 @@ private fun RecipeExecutor.createFeatureModules(
     includeAuthFeature: Boolean,
     architecturePreset: ArchitecturePreset,
     presentationPattern: PresentationPattern,
-    stateHolderType: StateHolderType
+    stateHolderType: StateHolderType,
+    uiStateStyle: UiStateStyle,
+    mviStyle: MviStyle,
+    sideEffectStrategy: SideEffectStrategy
 ) {
     val packagePath = packageName.replace('.', '/')
 
@@ -209,8 +223,8 @@ private fun RecipeExecutor.createFeatureModules(
         createDirectory(homeImplDir)
         forceSave(generateFeatureBuildGradle("home.impl", packageName), File(homeImplDir, "build.gradle.kts"))
         forceSave(generateHomeNav(packageName, isApiImplSplit = true), File(homeImplDir, "src/main/java/$packagePath/feature/home/impl/HomeNav.kt"))
-        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, isApiImplSplit = true), File(homeImplDir, "src/main/java/$packagePath/feature/home/impl/HomeScreen.kt"))
-        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, isApiImplSplit = true), File(homeImplDir, "src/main/java/$packagePath/feature/home/impl/HomeViewModel.kt"))
+        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(homeImplDir, "src/main/java/$packagePath/feature/home/impl/HomeScreen.kt"))
+        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(homeImplDir, "src/main/java/$packagePath/feature/home/impl/HomeViewModel.kt"))
 
         if (includeAuthFeature) {
             val authApiDir = File(projectRoot, "feature/auth/api")
@@ -222,8 +236,8 @@ private fun RecipeExecutor.createFeatureModules(
             createDirectory(authImplDir)
             forceSave(generateFeatureBuildGradle("auth.impl", packageName), File(authImplDir, "build.gradle.kts"))
             forceSave(generateAuthNav(packageName, isApiImplSplit = true), File(authImplDir, "src/main/java/$packagePath/feature/auth/impl/AuthNav.kt"))
-            forceSave(generateAuthScreen(packageName, presentationPattern, stateHolderType, isApiImplSplit = true), File(authImplDir, "src/main/java/$packagePath/feature/auth/impl/AuthScreen.kt"))
-            forceSave(generateAuthViewModel(packageName, architecturePreset, stateHolderType, isApiImplSplit = true), File(authImplDir, "src/main/java/$packagePath/feature/auth/impl/AuthViewModel.kt"))
+            forceSave(generateAuthScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(authImplDir, "src/main/java/$packagePath/feature/auth/impl/AuthScreen.kt"))
+            forceSave(generateAuthViewModel(packageName, architecturePreset, stateHolderType, uiStateStyle, sideEffectStrategy, isApiImplSplit = true), File(authImplDir, "src/main/java/$packagePath/feature/auth/impl/AuthViewModel.kt"))
         }
     } else {
         // :feature:home
@@ -231,8 +245,8 @@ private fun RecipeExecutor.createFeatureModules(
         createDirectory(homeDir)
         forceSave(generateFeatureBuildGradle("home", packageName), File(homeDir, "build.gradle.kts"))
         forceSave(generateHomeNav(packageName), File(homeDir, "src/main/java/$packagePath/feature/home/HomeNav.kt"))
-        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType), File(homeDir, "src/main/java/$packagePath/feature/home/HomeScreen.kt"))
-        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType), File(homeDir, "src/main/java/$packagePath/feature/home/HomeViewModel.kt"))
+        forceSave(generateHomeScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy), File(homeDir, "src/main/java/$packagePath/feature/home/HomeScreen.kt"))
+        forceSave(generateHomeViewModel(packageName, architecturePreset, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy), File(homeDir, "src/main/java/$packagePath/feature/home/HomeViewModel.kt"))
 
         // :feature:auth
         if (includeAuthFeature) {
@@ -240,8 +254,8 @@ private fun RecipeExecutor.createFeatureModules(
             createDirectory(authDir)
             forceSave(generateFeatureBuildGradle("auth", packageName), File(authDir, "build.gradle.kts"))
             forceSave(generateAuthNav(packageName), File(authDir, "src/main/java/$packagePath/feature/auth/AuthNav.kt"))
-            forceSave(generateAuthScreen(packageName, presentationPattern, stateHolderType), File(authDir, "src/main/java/$packagePath/feature/auth/AuthScreen.kt"))
-            forceSave(generateAuthViewModel(packageName, architecturePreset, stateHolderType), File(authDir, "src/main/java/$packagePath/feature/auth/AuthViewModel.kt"))
+            forceSave(generateAuthScreen(packageName, presentationPattern, stateHolderType, uiStateStyle, sideEffectStrategy), File(authDir, "src/main/java/$packagePath/feature/auth/AuthScreen.kt"))
+            forceSave(generateAuthViewModel(packageName, architecturePreset, stateHolderType, uiStateStyle, sideEffectStrategy), File(authDir, "src/main/java/$packagePath/feature/auth/AuthViewModel.kt"))
         }
     }
 }

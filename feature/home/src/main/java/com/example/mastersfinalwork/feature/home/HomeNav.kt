@@ -1,22 +1,16 @@
 package com.example.mastersfinalwork.feature.home
 
-import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavOptions
-import androidx.navigation.compose.composable
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object HomeRoute
+data object HomeRoute : NavKey
 
-fun NavController.navigateToHome(navOptions: NavOptions? = null) {
-    this.navigate(HomeRoute, navOptions)
-}
-
-fun NavGraphBuilder.homeScreen(
+fun EntryProviderScope<NavKey>.homeScreen(
     onNavigateToAuth: () -> Unit
 ) {
-    composable<HomeRoute> {
-        HomeRoute(onNavigateToAuth = onNavigateToAuth)
+    entry<HomeRoute> {
+        HomeRouteScreen(onNavigateToAuth = onNavigateToAuth)
     }
 }

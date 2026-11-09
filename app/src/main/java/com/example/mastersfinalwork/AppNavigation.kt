@@ -2,28 +2,31 @@ package com.example.mastersfinalwork
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.example.mastersfinalwork.feature.auth.AuthRoute
 import com.example.mastersfinalwork.feature.auth.authScreen
-import com.example.mastersfinalwork.feature.auth.navigateToAuth
 import com.example.mastersfinalwork.feature.home.HomeRoute
 import com.example.mastersfinalwork.feature.home.homeScreen
 
 @Composable
 fun AppNavigation(
-    navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = HomeRoute,
-        modifier = modifier
-    ) {
-        homeScreen(
-            onNavigateToAuth = { navController.navigateToAuth() }
-        )
-        authScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )
-    }
+    val backStack = rememberNavBackStack(HomeRoute)
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            homeScreen(
+                onNavigateToAuth = { backStack.add(AuthRoute) },
+            )
+            authScreen(
+                onNavigateBack = { backStack.removeLastOrNull() },
+            )
+        },
+    )
 }

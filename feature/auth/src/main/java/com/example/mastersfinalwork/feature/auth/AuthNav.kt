@@ -1,22 +1,16 @@
 package com.example.mastersfinalwork.feature.auth
 
-import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavOptions
-import androidx.navigation.compose.composable
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object AuthRoute
+data object AuthRoute : NavKey
 
-fun NavController.navigateToAuth(navOptions: NavOptions? = null) {
-    this.navigate(AuthRoute, navOptions)
-}
-
-fun NavGraphBuilder.authScreen(
+fun EntryProviderScope<NavKey>.authScreen(
     onNavigateBack: () -> Unit
 ) {
-    composable<AuthRoute> {
-        AuthRoute(onNavigateBack = onNavigateBack)
+    entry<AuthRoute> {
+        AuthRouteScreen(onNavigateBack = onNavigateBack)
     }
 }

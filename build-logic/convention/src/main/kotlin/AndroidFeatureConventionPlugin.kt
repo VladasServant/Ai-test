@@ -17,7 +17,9 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", project(":core:domain"))
                 add("implementation", project(":core:common"))
                 
-                add("implementation", libsCatalog.findLibrary("androidx-navigation-compose").get())
+                add("api", libsCatalog.findLibrary("androidx-navigation3-runtime").get())
+                add("api", libsCatalog.findLibrary("androidx-navigation3-ui").get())
+                add("implementation", libsCatalog.findLibrary("androidx-lifecycle-viewmodel-navigation3").get())
                 add("implementation", libsCatalog.findLibrary("hilt-navigation-compose").get())
                 add("implementation", libsCatalog.findLibrary("androidx-lifecycle-runtime-ktx").get())
                 add("implementation", libsCatalog.findLibrary("androidx-compose-runtime-livedata").get())

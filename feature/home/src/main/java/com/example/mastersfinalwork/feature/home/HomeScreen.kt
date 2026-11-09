@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
-fun HomeRoute(
+fun HomeRouteScreen(
     onNavigateToAuth: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
@@ -65,48 +65,19 @@ internal fun HomeScreen(
         verticalArrangement = Arrangement.Center
     ) {
         when (uiState) {
-            is HomeUiState.Loading -> {
-                CircularProgressIndicator()
-            }
-
+            is HomeUiState.Loading -> CircularProgressIndicator()
             is HomeUiState.Success -> {
-                Text(
-                    text = uiState.message,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-
+                Text(text = uiState.message, style = MaterialTheme.typography.headlineSmall)
                 Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "MVI Counter: ${uiState.count}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
+                Text(text = "MVI Counter: ${'$'}{uiState.count}", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.height(16.dp))
-
-                Button(onClick = { onEvent(HomeEvent.IncrementCounter) }) {
-                    Text("Increment Counter")
-                }
-
+                Button(onClick = { onEvent(HomeEvent.IncrementCounter) }) { Text("Increment Counter") }
                 Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedButton(onClick = { onEvent(HomeEvent.ResetCounter) }) {
-                    Text("Reset Counter")
-                }
-
+                OutlinedButton(onClick = { onEvent(HomeEvent.ResetCounter) }) { Text("Reset Counter") }
                 Spacer(modifier = Modifier.height(24.dp))
-
-                Button(onClick = onNavigateToAuth) {
-                    Text("Go to Auth Feature")
-                }
+                Button(onClick = onNavigateToAuth) { Text("Go to Auth Feature") }
             }
-
-            is HomeUiState.Error -> {
-                Text(
-                    text = "Error: ${uiState.message}",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
+            is HomeUiState.Error -> Text(text = "Error: ${'$'}{uiState.message}", color = MaterialTheme.colorScheme.error)
         }
     }
 }

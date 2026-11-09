@@ -32,6 +32,27 @@ enum class StateHolderType {
     ComposeMutableState
 }
 
+enum class UiStateStyle {
+    SealedHierarchy,
+    SingleDataClass
+}
+
+enum class MviStyle {
+    Compact,
+    StrictReducer
+}
+
+enum class SideEffectStrategy {
+    ChannelFlow,
+    SharedFlow,
+    StateEmbedded
+}
+
+enum class StorageType {
+    InMemory,
+    PreferencesDataStore
+}
+
 enum class NetworkLibrary {
     Retrofit,
     Ktor
@@ -40,7 +61,7 @@ enum class NetworkLibrary {
 val cleanArchitectureTemplate
     get() = template {
         name = "Clean Architecture App Generator"
-        description = "Generates a complete multi-module Android project based on Clean Architecture or Google Modern Architecture, with MVI/MVVM/Compose Presenter."
+        description = "Generates a complete multi-module Android project based on Clean Architecture, MVI/MVVM/Presenter, customizable state holders, and storage engines."
         minApi = 24
         category = Category.Application
         formFactor = FormFactor.Mobile
@@ -73,10 +94,45 @@ val cleanArchitectureTemplate
             help = "Choose presentation pattern: MVI (single State/Event), MVVM (StateFlow + action callbacks), or Compose Presenter (Circuit-style)."
         }
 
+        val showAdvancedSettings = booleanParameter {
+            name = "▼ Show Advanced Architecture & UI Options"
+            default = false
+            help = "Check to expand advanced options: UI State Holders, State Modeling, Reducers, Side-Effects, and Storage Engine."
+        }
+
         val stateHolderType = enumParameter<StateHolderType> {
             name = "UI State Holder (for MVI / MVVM)"
+            visible = { showAdvancedSettings.value && presentationPattern.value != PresentationPattern.ComposePresenter }
             default = StateHolderType.StateFlow
             help = "Choose state holder implementation: StateFlow (Flow API), LiveData (Jetpack LiveData + observeAsState), or Compose MutableState (mutableStateOf)."
+        }
+
+        val uiStateStyle = enumParameter<UiStateStyle> {
+            name = "UI State Modeling Style"
+            visible = { showAdvancedSettings.value }
+            default = UiStateStyle.SealedHierarchy
+            help = "Choose state modeling style: SealedHierarchy (Loading/Success/Error states) or SingleDataClass (@Immutable data class with flags)."
+        }
+
+        val mviStyle = enumParameter<MviStyle> {
+            name = "MVI Reducer Style"
+            visible = { showAdvancedSettings.value && presentationPattern.value == PresentationPattern.MVI }
+            default = MviStyle.Compact
+            help = "Choose MVI style: Compact (ViewModel internal events) or StrictReducer (pure (State, Action) -> State Reducer class + Contract)."
+        }
+
+        val sideEffectStrategy = enumParameter<SideEffectStrategy> {
+            name = "Side-Effect Event Strategy"
+            visible = { showAdvancedSettings.value && presentationPattern.value != PresentationPattern.ComposePresenter }
+            default = SideEffectStrategy.ChannelFlow
+            help = "Choose side-effect strategy: ChannelFlow (buffered Channel), SharedFlow (MutableSharedFlow), or StateEmbedded (embedded in UI State)."
+        }
+
+        val storageType = enumParameter<StorageType> {
+            name = "Local Storage Engine"
+            visible = { showAdvancedSettings.value }
+            default = StorageType.InMemory
+            help = "Choose local storage engine: InMemory (MutableStateFlow) or PreferencesDataStore (DataStore Preferences)."
         }
 
         val includeAuthFeature = booleanParameter {
@@ -96,7 +152,12 @@ val cleanArchitectureTemplate
             PackageNameWidget(packageName),
             EnumWidget(architecturePreset),
             EnumWidget(presentationPattern),
+            CheckBoxWidget(showAdvancedSettings),
             EnumWidget(stateHolderType),
+            EnumWidget(uiStateStyle),
+            EnumWidget(mviStyle),
+            EnumWidget(sideEffectStrategy),
+            EnumWidget(storageType),
             CheckBoxWidget(includeAuthFeature),
             EnumWidget(networkLibrary)
         )
@@ -109,6 +170,10 @@ val cleanArchitectureTemplate
                 architecturePreset = architecturePreset.value,
                 presentationPattern = presentationPattern.value,
                 stateHolderType = stateHolderType.value,
+                uiStateStyle = uiStateStyle.value,
+                mviStyle = mviStyle.value,
+                sideEffectStrategy = sideEffectStrategy.value,
+                storageType = storageType.value,
                 includeAuthFeature = includeAuthFeature.value,
                 networkLibrary = networkLibrary.value
             )
@@ -118,7 +183,7 @@ val cleanArchitectureTemplate
 val cleanArchitectureFeatureTemplate
     get() = template {
         name = "New Feature Module Generator"
-        description = "Generates a new feature module (or API/Impl pair) with selected presentation pattern."
+        description = "Generates a new feature module (or API/Impl pair) with selected presentation pattern and state holder."
         minApi = 24
         category = Category.Other
         formFactor = FormFactor.Mobile
@@ -145,24 +210,53 @@ val cleanArchitectureFeatureTemplate
             help = "Choose presentation pattern for this feature."
         }
 
-        val stateHolderType = enumParameter<StateHolderType> {
-            name = "UI State Holder (for MVI / MVVM)"
-            default = StateHolderType.StateFlow
-            help = "Choose state holder implementation for this feature."
-        }
-
         val architecturePreset = enumParameter<ArchitecturePreset> {
             name = "Architecture Style"
             default = ArchitecturePreset.CleanArchitecture
             help = "Choose architecture style for this feature module."
         }
 
+        val showAdvancedSettings = booleanParameter {
+            name = "▼ Show Advanced Architecture & UI Options"
+            default = false
+            help = "Check to expand advanced options for this feature."
+        }
+
+        val stateHolderType = enumParameter<StateHolderType> {
+            name = "UI State Holder (for MVI / MVVM)"
+            visible = { showAdvancedSettings.value && presentationPattern.value != PresentationPattern.ComposePresenter }
+            default = StateHolderType.StateFlow
+            help = "Choose state holder implementation for this feature."
+        }
+
+        val uiStateStyle = enumParameter<UiStateStyle> {
+            name = "UI State Modeling Style"
+            visible = { showAdvancedSettings.value }
+            default = UiStateStyle.SealedHierarchy
+        }
+
+        val mviStyle = enumParameter<MviStyle> {
+            name = "MVI Reducer Style"
+            visible = { showAdvancedSettings.value && presentationPattern.value == PresentationPattern.MVI }
+            default = MviStyle.Compact
+        }
+
+        val sideEffectStrategy = enumParameter<SideEffectStrategy> {
+            name = "Side-Effect Event Strategy"
+            visible = { showAdvancedSettings.value && presentationPattern.value != PresentationPattern.ComposePresenter }
+            default = SideEffectStrategy.ChannelFlow
+        }
+
         widgets(
             TextFieldWidget(featureName),
             PackageNameWidget(packageName),
             EnumWidget(presentationPattern),
+            EnumWidget(architecturePreset),
+            CheckBoxWidget(showAdvancedSettings),
             EnumWidget(stateHolderType),
-            EnumWidget(architecturePreset)
+            EnumWidget(uiStateStyle),
+            EnumWidget(mviStyle),
+            EnumWidget(sideEffectStrategy)
         )
 
         recipe = { data: TemplateData ->
@@ -172,6 +266,9 @@ val cleanArchitectureFeatureTemplate
                 packageName = packageName.value,
                 presentationPattern = presentationPattern.value,
                 stateHolderType = stateHolderType.value,
+                uiStateStyle = uiStateStyle.value,
+                mviStyle = mviStyle.value,
+                sideEffectStrategy = sideEffectStrategy.value,
                 architecturePreset = architecturePreset.value
             )
         }

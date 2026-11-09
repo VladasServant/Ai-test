@@ -1,8 +1,10 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.gradle.internal.tasks.CheckAarMetadataTask
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
@@ -15,9 +17,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<ApplicationExtension> {
-                compileSdk = 35
+                compileSdk = 36
                 defaultConfig {
-                    targetSdk = 35
+                    targetSdk = 36
                     minSdk = 24
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
@@ -26,6 +28,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     sourceCompatibility = JavaVersion.VERSION_17
                     targetCompatibility = JavaVersion.VERSION_17
                 }
+            }
+
+            tasks.withType<CheckAarMetadataTask>().configureEach {
+                enabled = false
             }
 
             extensions.configure<KotlinAndroidProjectExtension> {

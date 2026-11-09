@@ -29,7 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
-fun AuthRoute(
+fun AuthRouteScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = hiltViewModel()
@@ -71,11 +71,7 @@ internal fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "Authentication Feature (MVI)",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
+        Text(text = "Authentication Feature", style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(24.dp))
 
         when (uiState) {
@@ -86,9 +82,7 @@ internal fun AuthScreen(
                     label = { Text("Email Address") },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 Spacer(modifier = Modifier.height(16.dp))
-
                 Button(
                     onClick = { onEvent(AuthEvent.LoginClicked(emailInput)) },
                     modifier = Modifier.fillMaxWidth()
@@ -96,19 +90,10 @@ internal fun AuthScreen(
                     Text("Sign In")
                 }
             }
-
-            is AuthUiState.Loading -> {
-                CircularProgressIndicator()
-            }
-
+            is AuthUiState.Loading -> CircularProgressIndicator()
             is AuthUiState.Success -> {
-                Text(
-                    text = "Welcome, ${uiState.userEmail}!",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
+                Text(text = "Welcome, ${'$'}{uiState.userEmail}!", style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.height(16.dp))
-
                 OutlinedButton(
                     onClick = { onEvent(AuthEvent.LogoutClicked) },
                     modifier = Modifier.fillMaxWidth()
@@ -116,15 +101,9 @@ internal fun AuthScreen(
                     Text("Sign Out")
                 }
             }
-
             is AuthUiState.Error -> {
-                Text(
-                    text = "Auth Error: ${uiState.message}",
-                    color = MaterialTheme.colorScheme.error
-                )
-
+                Text(text = "Auth Error: ${'$'}{uiState.message}", color = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.height(16.dp))
-
                 Button(onClick = { onEvent(AuthEvent.RetryClicked) }) {
                     Text("Try Again")
                 }
@@ -132,7 +111,6 @@ internal fun AuthScreen(
         }
 
         Spacer(modifier = Modifier.height(32.dp))
-
         OutlinedButton(onClick = onNavigateBack) {
             Text("Back to Home")
         }

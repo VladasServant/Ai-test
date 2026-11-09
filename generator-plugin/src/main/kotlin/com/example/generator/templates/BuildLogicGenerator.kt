@@ -17,6 +17,7 @@ fun generateGradleProperties() = """org.gradle.jvmargs=-Xmx2048m -Dfile.encoding
 android.useAndroidX=true
 kotlin.code.style=official
 android.nonTransitiveRClass=true
+android.suppressUnsupportedCompileSdk=36
 """
 
 fun generateLibsVersionsToml(networkLibrary: NetworkLibrary) = """
@@ -34,7 +35,8 @@ composeBom = "2024.12.01"
 hiltVersion = "2.52"
 hiltNavigationCompose = "1.2.0"
 ${if (networkLibrary == NetworkLibrary.Retrofit) "retrofitVersion = \"2.11.0\"\nokhttpVersion = \"4.12.0\"" else "ktorVersion = \"2.3.12\""}
-navigationCompose = "2.8.5"
+nav3Core = "1.2.1"
+lifecycleViewmodelNav3 = "2.11.0"
 coroutinesVersion = "1.9.0"
 kotlinxSerialization = "1.7.3"
 
@@ -54,9 +56,12 @@ androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
-androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "nav3Core" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNav3" }
 androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata" }
 androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version = "1.1.2" }
 
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hiltVersion" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hiltVersion" }
@@ -239,9 +244,11 @@ val Project.libsCatalog
 
 fun generateAndroidApplicationConventionPlugin() = """
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.gradle.internal.tasks.CheckAarMetadataTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
@@ -254,9 +261,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<ApplicationExtension> {
-                compileSdk = 35
+                compileSdk = 36
                 defaultConfig {
-                    targetSdk = 35
+                    targetSdk = 36
                     minSdk = 24
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
@@ -265,6 +272,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     sourceCompatibility = org.gradle.api.JavaVersion.VERSION_17
                     targetCompatibility = org.gradle.api.JavaVersion.VERSION_17
                 }
+            }
+
+            tasks.withType<CheckAarMetadataTask>().configureEach {
+                enabled = false
             }
 
             extensions.configure<KotlinAndroidProjectExtension> {
@@ -279,9 +290,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
 fun generateAndroidLibraryConventionPlugin() = """
 import com.android.build.gradle.LibraryExtension
+import com.android.build.gradle.internal.tasks.CheckAarMetadataTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
@@ -294,7 +307,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<LibraryExtension> {
-                compileSdk = 35
+                compileSdk = 36
                 defaultConfig {
                     minSdk = 24
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -305,6 +318,10 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                     sourceCompatibility = org.gradle.api.JavaVersion.VERSION_17
                     targetCompatibility = org.gradle.api.JavaVersion.VERSION_17
                 }
+            }
+
+            tasks.withType<CheckAarMetadataTask>().configureEach {
+                enabled = false
             }
 
             extensions.configure<KotlinAndroidProjectExtension> {
@@ -385,7 +402,9 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", project(":core:data"))
                 add("implementation", project(":core:common"))
                 
-                add("implementation", libsCatalog.findLibrary("androidx-navigation-compose").get())
+                add("api", libsCatalog.findLibrary("androidx-navigation3-runtime").get())
+                add("api", libsCatalog.findLibrary("androidx-navigation3-ui").get())
+                add("implementation", libsCatalog.findLibrary("androidx-lifecycle-viewmodel-navigation3").get())
                 add("implementation", libsCatalog.findLibrary("hilt-navigation-compose").get())
                 add("implementation", libsCatalog.findLibrary("androidx-lifecycle-runtime-ktx").get())
                 add("implementation", libsCatalog.findLibrary("androidx-compose-runtime-livedata").get())

@@ -2,12 +2,14 @@ package com.example.generator.templates
 
 import com.example.generator.ArchitecturePreset
 import com.example.generator.NetworkLibrary
+import com.example.generator.StorageType
 
 fun generateCoreBuildGradle(
     moduleName: String, 
     packageName: String, 
     networkLibrary: NetworkLibrary = NetworkLibrary.Retrofit,
-    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture
+    architecturePreset: ArchitecturePreset = ArchitecturePreset.CleanArchitecture,
+    storageType: StorageType = StorageType.InMemory
 ) = """
 ${when (moduleName) {
     "common" -> """
@@ -68,25 +70,6 @@ dependencies {
     // UI components and theming
 }
 """
-    "database" -> """
-plugins {
-    id("mastersfinalwork.android.library")
-    id("mastersfinalwork.android.hilt")
-    alias(libs.plugins.ksp)
-}
-
-android {
-    namespace = "$packageName.core.$moduleName"
-}
-
-dependencies {
-    implementation(project(":core:common"))
-
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-}
-"""
     "network" -> """
 plugins {
     id("mastersfinalwork.android.library")
@@ -129,7 +112,7 @@ dependencies {
     implementation(project(":core:common"))
     ${if (architecturePreset != ArchitecturePreset.GoogleModernArchitecture) "implementation(project(\":core:domain\"))" else ""}
     implementation(project(":core:network"))
-    implementation(project(":core:database"))
+    ${if (storageType == StorageType.PreferencesDataStore) "implementation(libs.androidx.datastore.preferences)" else ""}
 }
 """
     else -> ""
@@ -146,6 +129,7 @@ android {
 }
 
 dependencies {
+    ${if (featureName.endsWith(".api")) "implementation(libs.androidx.navigation3.runtime)" else ""}
     ${if (featureName.endsWith(".impl")) "api(project(\":feature:${featureName.removeSuffix(".impl")}:api\"))" else ""}
 }
 """
@@ -318,84 +302,6 @@ class LoginUseCase @Inject constructor(
 }
 """
 
-fun generateCounterEntity(packageName: String) = """
-package $packageName.core.database
-
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-@Entity(tableName = "counters")
-data class CounterEntity(
-    @PrimaryKey val id: Int = 1,
-    val value: Int
-)
-"""
-
-fun generateCounterDao(packageName: String) = """
-package $packageName.core.database
-
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Upsert
-import kotlinx.coroutines.flow.Flow
-
-@Dao
-interface CounterDao {
-    @Query("SELECT * FROM counters WHERE id = 1")
-    fun getCounter(): Flow<CounterEntity?>
-
-    @Upsert
-    suspend fun upsertCounter(counter: CounterEntity)
-
-    @Query("DELETE FROM counters")
-    suspend fun clear()
-}
-"""
-
-fun generateAppDatabase(packageName: String) = """
-package $packageName.core.database
-
-import androidx.room.Database
-import androidx.room.RoomDatabase
-
-@Database(entities = [CounterEntity::class], version = 1, exportSchema = false)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun counterDao(): CounterDao
-}
-"""
-
-fun generateDatabaseModule(packageName: String) = """
-package $packageName.core.database
-
-import android.content.Context
-import androidx.room.Room
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
-
-@Module
-@InstallIn(SingletonComponent::class)
-object DatabaseModule {
-    @Provides
-    @Singleton
-    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
-        return Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            "app_database.db"
-        ).build()
-    }
-
-    @Provides
-    fun provideCounterDao(database: AppDatabase): CounterDao {
-        return database.counterDao()
-    }
-}
-"""
-
 fun generateAuthResponseDto(packageName: String) = """
 package $packageName.core.network
 
@@ -541,32 +447,97 @@ object NetworkModule {
 }
 """
 
-fun generateCounterRepositoryImpl(packageName: String, domainPackage: String = "$packageName.core.domain") = """
+fun generateDataStoreModule(packageName: String) = """
 package $packageName.core.data
 
-import $packageName.core.database.CounterDao
-import $packageName.core.database.CounterEntity
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataStoreModule {
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
+        return context.dataStore
+    }
+}
+"""
+
+fun generateCounterRepositoryImpl(
+    packageName: String, 
+    domainPackage: String = "$packageName.core.domain",
+    storageType: StorageType = StorageType.InMemory
+) = if (storageType == StorageType.InMemory) """
+package $packageName.core.data
+
 import $domainPackage.CounterRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import javax.inject.Inject
+
+class CounterRepositoryImpl @Inject constructor() : CounterRepository {
+
+    private val counterFlow = MutableStateFlow(0)
+
+    override fun getCounter(): Flow<Int> = counterFlow.asStateFlow()
+
+    override suspend fun increment() {
+        counterFlow.update { it + 1 }
+    }
+
+    override suspend fun reset() {
+        counterFlow.value = 0
+    }
+}
+""" else """
+package $packageName.core.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import $domainPackage.CounterRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class CounterRepositoryImpl @Inject constructor(
-    private val counterDao: CounterDao
+    private val dataStore: DataStore<Preferences>
 ) : CounterRepository {
 
+    private val counterKey = intPreferencesKey("counter_value")
+
     override fun getCounter(): Flow<Int> {
-        return counterDao.getCounter().map { it?.value ?: 0 }
+        return dataStore.data.map { preferences ->
+            preferences[counterKey] ?: 0
+        }
     }
 
     override suspend fun increment() {
-        val current = counterDao.getCounter().firstOrNull()?.value ?: 0
-        counterDao.upsertCounter(CounterEntity(id = 1, value = current + 1))
+        dataStore.edit { preferences ->
+            val current = preferences[counterKey] ?: 0
+            preferences[counterKey] = current + 1
+        }
     }
 
     override suspend fun reset() {
-        counterDao.upsertCounter(CounterEntity(id = 1, value = 0))
+        dataStore.edit { preferences ->
+            preferences[counterKey] = 0
+        }
     }
 }
 """
@@ -574,8 +545,9 @@ class CounterRepositoryImpl @Inject constructor(
 fun generateAuthRepositoryImpl(
     packageName: String, 
     networkLibrary: NetworkLibrary, 
-    domainPackage: String = "$packageName.core.domain"
-) = """
+    domainPackage: String = "$packageName.core.domain",
+    storageType: StorageType = StorageType.InMemory
+) = if (storageType == StorageType.InMemory) """
 package $packageName.core.data
 
 import $packageName.core.common.Result
@@ -600,6 +572,46 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun logout() {
         delay(300)
+    }
+}
+""" else """
+package $packageName.core.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import $packageName.core.common.Result
+import $domainPackage.AuthRepository
+import $domainPackage.UserSession
+import $packageName.core.network.AuthApiService
+import kotlinx.coroutines.delay
+import javax.inject.Inject
+
+class AuthRepositoryImpl @Inject constructor(
+    private val authApiService: AuthApiService,
+    private val dataStore: DataStore<Preferences>
+) : AuthRepository {
+
+    private val userEmailKey = stringPreferencesKey("user_email")
+
+    override suspend fun login(email: String): Result<UserSession> {
+        return try {
+            delay(500)
+            dataStore.edit { prefs ->
+                prefs[userEmailKey] = email
+            }
+            Result.Success(UserSession(email = email, isAuthenticated = true))
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun logout() {
+        delay(300)
+        dataStore.edit { prefs ->
+            prefs.remove(userEmailKey)
+        }
     }
 }
 """

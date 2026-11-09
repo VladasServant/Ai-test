@@ -52,7 +52,9 @@ ${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) """
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 }
 """
 
@@ -76,7 +78,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
 import $packageName.core.designsystem.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -90,8 +91,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val navController = rememberNavController()
-                    AppNavigation(navController = navController)
+                    AppNavigation()
                 }
             }
         }
@@ -108,30 +108,34 @@ package $packageName
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
 import $packageName.feature.home.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "api." else ""}HomeRoute
 import $packageName.feature.home.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}homeScreen
-${if (includeAuthFeature) """import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}authScreen
-import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}navigateToAuth""" else ""}
+${if (includeAuthFeature) """import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "api." else ""}AuthRoute
+import $packageName.feature.auth.${if (architecturePreset == ArchitecturePreset.FeatureApiImplMultiModule) "impl." else ""}authScreen""" else ""}
 
 @Composable
 fun AppNavigation(
-    navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = HomeRoute,
-        modifier = modifier
-    ) {
-        homeScreen(
-            ${if (includeAuthFeature) "onNavigateToAuth = { navController.navigateToAuth() }" else "onNavigateToAuth = {}"}
-        )
-        ${if (includeAuthFeature) """authScreen(
-            onNavigateBack = { navController.popBackStack() }
-        )""" else ""}
-    }
+    val backStack = rememberNavBackStack(HomeRoute)
+
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            homeScreen(
+                onNavigateToAuth = ${if (includeAuthFeature) "{ backStack.add(AuthRoute) }" else "{}"}
+            )
+            ${if (includeAuthFeature) """authScreen(
+                onNavigateBack = { backStack.removeLastOrNull() }
+            )""" else ""}
+        }
+    )
 }
 """
 
