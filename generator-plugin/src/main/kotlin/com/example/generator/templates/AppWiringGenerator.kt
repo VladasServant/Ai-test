@@ -145,9 +145,7 @@ fun generateAppManifest(appName: String, packageName: String) = """<?xml version
     <application
         android:name=".BaseApplication"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
         android:label="$appName"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.App">
         <activity

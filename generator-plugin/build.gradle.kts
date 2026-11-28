@@ -1,6 +1,7 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
 import java.io.File
+import java.time.Duration
 
 plugins {
     id("java")
@@ -20,6 +21,7 @@ repositories {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         androidStudio("2024.2.2.13") // Android Studio Ladybug Feature Drop (JBR 21 base)
         
@@ -48,6 +50,10 @@ tasks {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
         }
+    }
+    test {
+        useJUnit()
+        timeout.set(Duration.ofMinutes(30))
     }
     runIde {
         val rawSdkPath = System.getenv("ANDROID_HOME")

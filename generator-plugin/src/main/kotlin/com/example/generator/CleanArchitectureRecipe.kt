@@ -12,7 +12,14 @@ import java.io.File
 fun RecipeExecutor.forceSave(source: String, to: File) {
     if (this.javaClass.simpleName.contains("FindReferences")) return
 
-    ApplicationManager.getApplication().runWriteAction {
+    val app = ApplicationManager.getApplication()
+    if (app == null) {
+        to.parentFile?.mkdirs()
+        to.writeText(source)
+        return
+    }
+
+    app.runWriteAction {
         to.parentFile?.mkdirs()
         val lfs = LocalFileSystem.getInstance()
         var virtualFile = lfs.refreshAndFindFileByIoFile(to)
